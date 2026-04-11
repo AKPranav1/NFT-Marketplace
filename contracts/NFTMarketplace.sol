@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.28;
+pragma solidity ^0.8.19;
 
-// OZ v5 moved ReentrancyGuard from /security/ to /utils/
+// Updated path for OpenZeppelin v5!
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "./NFTContract.sol";
 
@@ -13,24 +13,16 @@ contract NFTMarketplace is ReentrancyGuard {
         uint256 listingId;
         uint256 tokenId;
         address payable seller;
-        uint256 price;
-        bool active;
+        uint256 price;     // in wei
+        bool    active;
     }
 
     mapping(uint256 => Listing) public listings;
 
-    event Listed(
-        uint256 listingId,
-        uint256 tokenId,
-        address seller,
-        uint256 price
-    );
-    event Sold(
-        uint256 listingId,
-        uint256 tokenId,
-        address buyer,
-        uint256 price
-    );
+    event Listed(uint256 listingId, uint256 tokenId,
+        address seller, uint256 price);
+    event Sold  (uint256 listingId, uint256 tokenId,
+        address buyer, uint256 price);
     event Cancelled(uint256 listingId);
 
     constructor(address nftAddress) {
@@ -45,10 +37,10 @@ contract NFTMarketplace is ReentrancyGuard {
         _listingCount++;
         listings[_listingCount] = Listing({
             listingId: _listingCount,
-            tokenId: tokenId,
-            seller: payable(msg.sender),
-            price: price,
-            active: true
+            tokenId:   tokenId,
+            seller:    payable(msg.sender),
+            price:     price,
+            active:    true
         });
         emit Listed(_listingCount, tokenId, msg.sender, price);
     }
@@ -60,6 +52,7 @@ contract NFTMarketplace is ReentrancyGuard {
         l.active = false;
         l.seller.transfer(l.price);
         nft.transferFrom(address(this), msg.sender, l.tokenId);
+        // Refund any excess ETH
         if (msg.value > l.price)
             payable(msg.sender).transfer(msg.value - l.price);
         emit Sold(listingId, l.tokenId, msg.sender, l.price);
